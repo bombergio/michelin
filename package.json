@@ -12,31 +12,32 @@
     "upgrade": "npm-upgrade"
   },
   "devDependencies": {
-    "@astrojs/react": "7.0.0",
-    "@playwright/test": "^1.63.0",
+    "@astrojs/react": "7.1.9",
+    "@playwright/test": "^1.65.2",
     "@types/bun": "latest",
     "@types/mapbox-gl": "^3.5.0",
-    "@types/node": "^24.19.0",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/slug": "^5.0.9",
-    "astro": "7.3.5",
-    "csv-parse": "^5.6.0",
-    "dotenv": "^16.6.1",
+    "astro": "7.4.14",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^18.0.10",
     "radash": "^12.1.1",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "slug": "^11.0.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "slug": "^12.0.1"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.1.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "astro-seo": "^0.8.4",
+    "@lightgallery/react": "^3.0.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro-seo": "^1.2.0",
     "countries-list": "^3.4.1",
     "install": "^0.13.0",
-    "lightgallery": "^2.9.0",
-    "mapbox-gl": "^3.31.0",
-    "tailwindcss": "^4.3.3"
+    "lightgallery": "^3.0.0",
+    "mapbox-gl": "^3.36.1",
+    "tailwindcss": "^4.3.5"
   },
   "trustedDependencies": [
     "@tailwindcss/oxide",
