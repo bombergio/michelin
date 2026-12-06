@@ -1,15 +1,14 @@
 ---
 import Layout from "../layouts/Layout.astro"
+import Masthead from "../components/Masthead.astro"
+import Colophon from "../components/Colophon.astro"
 ---
 
 <Layout title="Page not found" description="The webpage you are looking for was not found">
-  <div class="swiss">
-    <section class="hero g12">
-      <p class="eyebrow">404</p>
-      <h1>This table<br /><span class="red">doesn’t exist.</span></h1>
-    </section>
-    <footer class="g12 foot">
-      <a href="/">← Index</a>
-    </footer>
-  </div>
+  <Masthead current={null} />
+  <main class="container lost">
+    <h1>This table doesn’t exist.</h1>
+    <a class="btn" href="/">Back to the journal</a>
+  </main>
+  <Colophon />
 </Layout>

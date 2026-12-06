@@ -29,9 +29,12 @@ export async function indexData() {
   const byStars = counting(visited, (p) => String(p.fields.Stars))
   const countries = new Set(visited.map((p) => p.fields.Country))
 
+  const years = toBars(counting(visited, year), "label")
+
   return {
     visited: [...visited].reverse(),
     upcoming,
+    years,
     starCounts: [1, 2, 3].map((s) => byStars[String(s)] ?? 0),
     totalStars: sum(visited.map((p) => p.fields.Stars)),
     countryCount: countries.size,

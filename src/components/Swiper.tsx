@@ -1,46 +1,77 @@
-import { LightGallery, LightGalleryItem } from "@lightgallery/react"
-import "lightgallery/css/lightgallery.css"
-import React from "react"
+import { LightGallery, LightGalleryItem } from "@lightgallery/react";
+import "lightgallery/css/lightgallery.css";
+import React from "react";
+
+type Variant = "entry" | "lead" | "card";
 
 interface Props {
-  images: number
-  restaurantId: number
+  images: number;
+  restaurantId: number;
+  /** entry: one large and two small frames; lead and card: a single frame showing `lead` */
+  variant?: Variant;
+  /** which photo the single-frame variants show (1-based) */
+  lead?: number;
+  /** the hero frame: load eagerly with high priority */
+  priority?: boolean;
+  name?: string;
 }
 
-const IMAGEKIT_BASE = "https://ik.imagekit.io/bomberg/"
+const IMAGEKIT_BASE = "https://ik.imagekit.io/bomberg/";
 
-function itemLayout(i: number): { wrapper: string; tr: string } {
-  if (i === 1) {
-    return { wrapper: "h-56 col-span-2", tr: "tr:w-800,h-400,c-maintain_ratio/" }
-  } else if (i <= 3) {
-    return { wrapper: "h-48", tr: "tr:w-400,h-400/" }
-  } else return { wrapper: "hidden", tr: "" }
+// ImageKit transform and intrinsic size for each frame kind
+const FRAMES = {
+  main: { tr: "tr:w-1200,h-800/", w: 1200, h: 800 },
+  side: { tr: "tr:w-600,h-600/", w: 600, h: 600 },
+  lead: { tr: "tr:w-1500,h-1200/", w: 1500, h: 1200 },
+  card: { tr: "tr:w-800,h-1000/", w: 800, h: 1000 },
+} as const;
+
+function frameFor(
+  variant: Variant,
+  n: number,
+  lead: number,
+): keyof typeof FRAMES | null {
+  if (variant === "entry") return n === 1 ? "main" : n <= 3 ? "side" : null;
+  return n === lead ? variant : null;
 }
 
-export function Swiper({ images, restaurantId }: Readonly<Props>) {
-  const { PUBLIC_LIGHTGALLERY_LICENSE_KEY } = import.meta.env
-  const base = IMAGEKIT_BASE + restaurantId + "/"
+export function Swiper({
+  images,
+  restaurantId,
+  variant = "entry",
+  lead = 1,
+  priority = false,
+  name = "Photo",
+}: Readonly<Props>) {
+  const base = IMAGEKIT_BASE + restaurantId + "/";
 
   return (
-    <div className="photo-grid grid grid-cols-2 gap-5">
-      <LightGallery speed={500} download={false} licenseKey={PUBLIC_LIGHTGALLERY_LICENSE_KEY}>
+    <div className={"gallery gallery--" + variant}>
+      <LightGallery speed={500} download={false}>
         {Array.from({ length: images }, (_, i) => i + 1).map((n) => {
-          const { wrapper, tr } = itemLayout(n)
-          const full = base + "tr:q-50,w-1600/" + n + ".jpeg"
+          const kind = frameFor(variant, n, lead);
+          const full = base + "tr:q-50,w-1600/" + n + ".jpeg";
+          const alt = `${name}, photo ${n} of ${images}`;
           return (
-            <LightGalleryItem key={n} item={{ src: full, alt: "Image " + n }} className={wrapper}>
-              {n <= 3 && (
+            <LightGalleryItem
+              key={n}
+              item={{ src: full, alt }}
+              className={kind ? "shot shot--" + kind : "shot shot--hidden"}
+            >
+              {kind && (
                 <img
-                  className="object-cover w-full h-full rounded shadow-lg cursor-pointer duration-500 hover:scale-105"
-                  src={base + tr + n + ".jpeg"}
-                  alt={"Image " + n}
-                  loading="lazy"
+                  src={base + FRAMES[kind].tr + n + ".jpeg"}
+                  alt={alt}
+                  width={FRAMES[kind].w}
+                  height={FRAMES[kind].h}
+                  loading={priority ? "eager" : "lazy"}
+                  fetchPriority={priority ? "high" : "auto"}
                 />
               )}
             </LightGalleryItem>
-          )
+          );
         })}
       </LightGallery>
     </div>
-  )
+  );
 }

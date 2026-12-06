@@ -1,333 +1,267 @@
 ---
 import slug from "slug"
 import Layout from "../layouts/Layout.astro"
+import Masthead from "../components/Masthead.astro"
+import Colophon from "../components/Colophon.astro"
 import Flower from "../components/Flower.astro"
 import Rating from "../components/Rating.astro"
-import ArrowIcon from "../components/ArrowIcon.astro"
 import { Swiper } from "../components/Swiper"
 import { indexData } from "../../utils/stats"
 
-const { visited, upcoming, starCounts, totalStars, countryCount } =
-  await indexData()
+const { visited, upcoming, years, starCounts, totalStars, countryCount } = await indexData()
 const pad = (n: number) => String(n).padStart(3, "0")
 const formatDate = (d: string) =>
-  new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+  new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+const longDate = (d: string) =>
+  new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
 const starWords = ["One star", "Two stars", "Three stars"]
-// Flower sizes: [hero counts, entry, upcoming]
-const flowerSize = ["clamp(1.3rem, 3vw, 2.25rem)", "clamp(1.25rem, 2vw, 1.6rem)", "1.2rem"]
+const latest = visited[0].fields
+const before = visited.slice(1, 4)
+// the frame shown for a restaurant in the hero and the cards, by its Id: pick a warm,
+// low-lit photograph from that meal; anything not listed shows its first photograph
+const LEAD_PHOTO: Record<number, number> = { 39: 9, 37: 2, 36: 7 }
+const leadOf = (id: number, images: number) => Math.min(LEAD_PHOTO[id] ?? 1, images)
+const leadPhoto = leadOf(latest.Id, latest.Images)
 ---
 
 <Layout
-  title="Our Michelin-starred restaurant journey"
-  description="A list of the Michelin-starred restaurants we have visited and rated."
+  title="Our Michelin-starred restaurant journal"
+  description="The Michelin-starred restaurants we have visited, with our photographs and marks."
 >
-  <div class="swiss">
-    <header class="topbar g12">
-      <nav>
-        <a href="/" aria-current="page">Index</a>
-        <a href="/statistics">Statistics</a>
-      </nav>
-    </header>
+  <Masthead current="journal" />
 
-    <section class="hero g12">
-      <p class="eyebrow">Restaurants visited, rated, remembered</p>
-      <h1>
-        {visited.length} restaurants.<br />
-        <span class="red">{totalStars} stars.</span><br />
-        {countryCount} countries.
-      </h1>
+  <main>
+    <section class="hero">
+      <div class="container stage-grid">
+        <div class="intro">
+          <h1>We have eaten at {visited.length} restaurants.</h1>
+          <p class="lead">
+            {totalStars} stars across {countryCount} countries, newest first, with our own marks.
+          </p>
+          <div class="actions">
+            <a class="btn" href={`#${slug(latest.Name)}`}>Read the latest entry</a>
+            <a class="btn--secondary" href="/statistics">See the figures</a>
+          </div>
+        </div>
+        <figure class="hero-photo">
+          <div class="frame">
+            <Swiper
+              images={latest.Images}
+              restaurantId={latest.Id}
+              variant="lead"
+              lead={leadPhoto}
+              priority
+              name={latest.Name}
+              client:load
+            />
+          </div>
+          <figcaption class="hero-caption">
+            <span class="hero-caption-name">
+              {latest.Name}
+              <Flower count={latest.Stars} size="1rem" class="star" />
+            </span>
+            <span class="caption-row">
+              <span>
+                {latest.Location}, {latest.Country}
+              </span>
+              <time datetime={latest.Date}>{longDate(latest.Date)}</time>
+              <span class="caption-count">One of {latest.Images} photographs from that meal</span>
+            </span>
+          </figcaption>
+        </figure>
+      </div>
     </section>
 
-    <section class="stats-row g12" aria-label="Restaurants by stars">
-      {
-        starCounts.map((count, i) => (
-          <div class="stat count">
-            <Flower count={i + 1} size={flowerSize[0]} class="red" />
-            <span class="big">{count}</span>
-            <span class="label">{starWords[i]}</span>
-          </div>
-        ))
-      }
+    <section class="latest">
+      <div class="container">
+        <h2>The three tables before it</h2>
+        <ol class="latest-grid">
+          {
+            before.map(({ fields }) => (
+              <li class="card">
+                <div class="frame">
+                  <Swiper
+                    images={fields.Images}
+                    restaurantId={fields.Id}
+                    variant="card"
+                    lead={leadOf(fields.Id, fields.Images)}
+                    name={fields.Name}
+                    client:visible
+                  />
+                </div>
+                <div class="card-text">
+                  <h3>
+                    <a href={`#${slug(fields.Name)}`}>{fields.Name}</a>
+                  </h3>
+                  <Flower count={fields.Stars} size="1rem" class="star" />
+                  <p class="meta small">
+                    <span>
+                      {fields.Location}, {fields.Country}
+                    </span>
+                    <time datetime={fields.Date}>{formatDate(fields.Date)}</time>
+                  </p>
+                  <p class="verdict">{fields.Headline}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="tally">
+      <div class="container tally-grid">
+        <div class="tally-head">
+          <h2>How the {totalStars} stars add up</h2>
+          <p class="lead">Counted across every restaurant in the journal below.</p>
+        </div>
+        <div class="well">
+          <dl class="ledger">
+            {
+              [3, 2, 1].map((s) => (
+                <div>
+                  <dt>
+                    <Flower count={s} size="0.95rem" class="star" />
+                    <span>{starWords[s - 1]}</span>
+                  </dt>
+                  <dd>{starCounts[s - 1]}</dd>
+                </div>
+              ))
+            }
+            <div>
+              <dt>Countries</dt>
+              <dd>{countryCount}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="band--ink">
+      <div class="container">
+        <div class="band-head">
+          <h2>{years.length} years at the table</h2>
+          <p class="lead">Restaurants we visited, year by year.</p>
+        </div>
+        <ol class="yearline">
+          {
+            years.map((y, i) => (
+              <li class:list={{ now: i === years.length - 1 }}>
+                <span class="year">{y.label}</span>
+                <span class="count">{y.value}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
     </section>
 
     {
       upcoming.length > 0 && (
-        <section class="block g12">
-          <h2 class="section-label">Upcoming</h2>
-          <ul class="upcoming">
-            {upcoming.map(({ fields }) => (
-              <li>
-                <span class="name">{fields.Name}</span>
-                <Flower count={fields.Stars} size={flowerSize[2]} class="red" />
-                <span class="muted">
-                  {fields.Location}, {fields.Country}
-                </span>
-                <span class="muted tabular">{formatDate(fields.Date)}</span>
-              </li>
-            ))}
-          </ul>
+        <section class="upcoming">
+          <div class="container">
+            <h2>Booked next</h2>
+            <ul>
+              {upcoming.map(({ fields }) => (
+                <li>
+                  <span class="name">{fields.Name}</span>
+                  <Flower count={fields.Stars} size="0.9rem" class="star" />
+                  <span class="small">
+                    {fields.Location}, {fields.Country}
+                  </span>
+                  <time class="small" datetime={fields.Date}>
+                    {formatDate(fields.Date)}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       )
     }
 
-    <section class="block g12">
-      <h2 class="section-label">Index<span class="muted"> / newest first</span></h2>
-      <ol class="entries">
-        {
-          visited.map(({ fields }, i) => (
-            <li class="entry" id={slug(fields.Name)}>
-              <div class="num tabular">{pad(visited.length - i)}</div>
-              <div class="text">
-                <h3>
-                  <a href={`#${slug(fields.Name)}`}>{fields.Name}</a>
-                </h3>
-                <Flower count={fields.Stars} size={flowerSize[1]} class="red entry-stars" />
-                <p class="headline">{fields.Headline}</p>
-                <dl class="facts">
-                  <div>
-                    <dt>Date</dt>
-                    <dd class="tabular">{formatDate(fields.Date)}</dd>
-                  </div>
-                  <div>
-                    <dt>Place</dt>
-                    <dd>
-                      {fields.Location}, {fields.Country}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Per person</dt>
-                    <dd class="tabular">
-                      €{fields.Price + fields.PriceWinePairing}
-                      {fields.PriceWinePairing > 0 && (
-                        <span class="muted">
-                          {" "}
-                          ({fields.Price} + {fields.PriceWinePairing} wine pairing)
-                        </span>
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Google</dt>
-                    <dd class="tabular">{fields.GoogleRating.toFixed(1)}</dd>
-                  </div>
-                  <div>
-                    <dt>Food</dt>
-                    <dd>
-                      <Rating value={fields.Food} />
-                    </dd>
-                  </div>
-                  {fields.WinePairing > 0 && (
+    <section class="journal" id="journal">
+      <div class="container">
+        <div class="journal-head">
+          <h2>Every table, newest first</h2>
+          <p class="lead">Open a photograph to see the whole meal.</p>
+        </div>
+        <ol class="entries">
+          {
+            visited.map(({ fields }, i) => (
+              <li class:list={["entry", { "entry--words": fields.Images === 0 }]} id={slug(fields.Name)}>
+                <div class="num">{pad(visited.length - i)}</div>
+                <div class="entry-text">
+                  <h3>
+                    <a href={`#${slug(fields.Name)}`}>{fields.Name}</a>
+                  </h3>
+                  <Flower count={fields.Stars} size="1.1rem" class="star" />
+                  <p class="verdict">{fields.Headline}</p>
+                  <dl class="facts">
                     <div>
-                      <dt>Wine</dt>
+                      <dt>Date</dt>
                       <dd>
-                        <Rating value={fields.WinePairing} />
+                        <time datetime={fields.Date}>{formatDate(fields.Date)}</time>
                       </dd>
                     </div>
+                    <div>
+                      <dt>Place</dt>
+                      <dd>
+                        {fields.Location}, {fields.Country}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Per person</dt>
+                      <dd>
+                        €{fields.Price + fields.PriceWinePairing}
+                        {fields.PriceWinePairing > 0 && (
+                          <span class="aside">
+                            {" "}
+                            ({fields.Price} + {fields.PriceWinePairing} wine pairing)
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Google</dt>
+                      <dd>{fields.GoogleRating.toFixed(1)}</dd>
+                    </div>
+                    <div>
+                      <dt>Food</dt>
+                      <dd>
+                        <Rating value={fields.Food} />
+                      </dd>
+                    </div>
+                    {fields.WinePairing > 0 && (
+                      <div>
+                        <dt>Wine</dt>
+                        <dd>
+                          <Rating value={fields.WinePairing} />
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                  <a class="ext" href={fields.URL} target="_blank" rel="noopener">
+                    Restaurant website
+                  </a>
+                </div>
+                <div class="entry-photos">
+                  {fields.Images > 0 && (
+                    <Swiper
+                      images={fields.Images}
+                      restaurantId={fields.Id}
+                      name={fields.Name}
+                      client:visible
+                    />
                   )}
-                </dl>
-                <a class="ext" href={fields.URL} target="_blank" rel="noopener">
-                  Website
-                  <ArrowIcon />
-                </a>
-              </div>
-              <div class="photos">
-                {fields.Images > 0 && (
-                  <Swiper images={fields.Images} restaurantId={fields.Id} client:visible />
-                )}
-              </div>
-            </li>
-          ))
-        }
-      </ol>
-    </section>
-
-    <footer class="g12 foot">
-      <a href="/statistics">Statistics →</a>
-    </footer>
-  </div>
-</Layout>
-
-<script>
-  // Marks entries as they scroll into view; CSS decides what (if anything) animates.
-  const root = document.querySelector<HTMLElement>(".swiss")
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  if (root && !reduce && "IntersectionObserver" in window) {
-    root.classList.add("js-reveal")
-    const io = new IntersectionObserver(
-      (items) => {
-        for (const item of items) {
-          if (item.isIntersecting) {
-            item.target.classList.add("in")
-            io.unobserve(item.target)
+                </div>
+              </li>
+            ))
           }
-        }
-      },
-      { rootMargin: "0px 0px -12% 0px" }
-    )
-    root.querySelectorAll(".entry").forEach((el) => io.observe(el))
-  }
-</script>
+        </ol>
+      </div>
+    </section>
+  </main>
 
-<style is:global>
-  /* star counts */
-  .swiss .count {
-    grid-column: span 4;
-  }
-  .swiss .count .flowers {
-    margin-top: 4px;
-  }
-  .swiss .count .big {
-    font-size: clamp(3.25rem, 11vw, 10rem);
-    letter-spacing: -0.04em;
-    margin: 16px 0 4px;
-  }
-
-  .swiss .section-label {
-    position: sticky;
-    top: 24px;
-    align-self: start;
-  }
-  .swiss .upcoming,
-  .swiss .entries {
-    grid-column: 4 / -1;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .swiss .upcoming li {
-    display: grid;
-    grid-template-columns: 2fr auto 2fr 1fr;
-    gap: 16px;
-    align-items: baseline;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--hair);
-  }
-  .swiss .upcoming .name {
-    font-weight: 700;
-  }
-
-  /* entries */
-  .swiss .entry {
-    display: grid;
-    grid-template-columns: 88px minmax(0, 1fr) minmax(0, 1.15fr);
-    column-gap: var(--gutter);
-    padding: 0 0 56px;
-    margin-bottom: 20px;
-    border-bottom: 1px solid var(--hair);
-    scroll-margin-top: 24px;
-  }
-  .swiss .entry:target h3 a {
-    background: var(--red);
-    color: #fff;
-  }
-  .swiss .num {
-    font-family: var(--font-figures);
-    font-size: clamp(2rem, 3vw, 2.75rem);
-    font-weight: 200;
-    letter-spacing: -0.02em;
-    line-height: 1;
-    color: var(--red);
-  }
-  .swiss .entry h3 {
-    margin: 0 0 10px;
-    font-size: clamp(1.75rem, 3.2vw, 2.75rem);
-    line-height: 1;
-    font-weight: 700;
-    letter-spacing: -0.035em;
-  }
-  .swiss .entry h3 a {
-    text-decoration: none;
-  }
-  .swiss .entry-stars {
-    margin-top: 4px;
-  }
-  .swiss .headline {
-    margin: 16px 0 24px;
-    max-width: 34ch;
-    font-size: 18px;
-    line-height: 1.35;
-  }
-  .swiss .facts {
-    margin: 0 0 20px;
-    border-top: 1px solid var(--ink);
-    font-size: 14px;
-  }
-  .swiss .facts > div {
-    display: grid;
-    grid-template-columns: 96px 1fr;
-    align-items: center;
-    min-height: 36px;
-    padding: 7px 0;
-    border-bottom: 1px solid var(--hair);
-  }
-  .swiss .facts dt {
-    color: var(--muted);
-  }
-  .swiss .facts dd {
-    margin: 0;
-    font-weight: 500;
-  }
-  .swiss .ext {
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-    border-bottom: 1.5px solid currentColor;
-  }
-  .swiss .ext:hover {
-    color: var(--red);
-  }
-
-  /* photos (LightGallery thumbnails): neutralise Swiper's Tailwind styling,
-     then zoom inside a fixed frame — scale up, clip back to the original box */
-  .swiss .photos .photo-grid {
-    gap: 8px;
-  }
-  .swiss .photos img {
-    border-radius: 0;
-    box-shadow: none;
-    scale: none;
-    clip-path: inset(0);
-    filter: saturate(0.85);
-    transition:
-      transform 0.7s var(--ease-out),
-      clip-path 0.7s var(--ease-out),
-      filter 0.4s;
-  }
-  .swiss .photos img:hover {
-    transform: scale(1.08);
-    clip-path: inset(3.7%);
-    filter: saturate(1.05);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .swiss .photos img:hover {
-      transform: none;
-      clip-path: inset(0);
-    }
-  }
-
-  @media (max-width: 900px) {
-    .swiss .upcoming,
-    .swiss .entries {
-      grid-column: 1 / -1;
-    }
-    .swiss .section-label {
-      position: static;
-    }
-    .swiss .entry {
-      grid-template-columns: 56px minmax(0, 1fr);
-      row-gap: 24px;
-    }
-    .swiss .photos {
-      grid-column: 1 / -1;
-    }
-  }
-  @media (max-width: 600px) {
-    .swiss .upcoming li {
-      grid-template-columns: 1fr auto;
-    }
-    .swiss .entry {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 16px;
-    }
-  }
-</style>
+  <Colophon />
+</Layout>
