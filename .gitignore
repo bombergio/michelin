@@ -28,3 +28,4 @@ pnpm-debug.log*
 .astro
 .vscode
 skills-lock.json
+.hallmark
