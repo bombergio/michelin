@@ -1,7 +1,6 @@
 ---
 import { SEO } from "astro-seo"
 import "../styles/global.css"
-import "../styles/swiss.css"
 
 export interface Props {
   title: string
@@ -22,16 +21,23 @@ const { title, description } = Astro.props
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#bd2333" />
-    <meta name="msapplication-TileColor" content="#f7f6f2" />
-    <meta name="theme-color" content="#f7f6f2" />
+    <meta name="msapplication-TileColor" content="#f6e9d5" />
+    <meta name="theme-color" content="#f6e9d5" />
     <meta name="generator" content={Astro.generator} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@200..400&family=Inter+Tight:ital,wght@0,300..900;1,300..900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Archivo:wght@400;500&family=Archivo+Narrow:wght@600&display=swap"
     />
     <SEO title={title} description={description} />
+    <style is:global>
+      /* also in global.css; repeated here so the document shell carries it on its own */
+      html,
+      body {
+        overflow-x: clip;
+      }
+    </style>
   </head>
   <body>
     <slot />

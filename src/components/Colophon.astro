@@ -1,0 +1,26 @@
+---
+// Letter close: a sign-off with the date of the last entry, then the two pages.
+import { indexData } from "../../utils/stats"
+
+const { visited } = await indexData()
+const last = visited[0]
+const since = visited[visited.length - 1].fields.Date.slice(0, 4)
+const lastDate = new Date(last.fields.Date).toLocaleDateString("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+})
+---
+
+<footer class="colophon">
+  <div class="container colophon-inner">
+    <p class="signoff">Kept by the two of us, one table at a time, since {since}.</p>
+    <p class="lastentry">
+      <span>Last entry: {last.fields.Name}, {last.fields.Location},</span> <time datetime={last.fields.Date}>{lastDate}</time>.
+    </p>
+    <p class="colophon-nav">
+      <a href="/">Journal</a>
+      <a href="/statistics">Statistics</a>
+    </p>
+  </div>
+</footer>

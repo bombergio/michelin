@@ -9,7 +9,7 @@ mapboxgl.accessToken = import.meta.env.PUBLIC_MAPKEY_TOKEN
 export default function Mapbox({
   places,
   mapStyle = "mapbox://styles/mapbox/outdoors-v11",
-  markerColor = "#bd2333",
+  markerColor,
 }: {
   places: Place[]
   mapStyle?: string
@@ -19,6 +19,9 @@ export default function Mapbox({
   const lats: number[] = places.map((r) => r.fields.Lat)
 
   useEffect(() => {
+    // the page's accent token unless a colour is passed in
+    const color =
+      markerColor ?? getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim()
     const map = new mapboxgl.Map({
       container: "map",
       style: mapStyle,
@@ -57,7 +60,7 @@ export default function Mapbox({
       )
 
       new mapboxgl.Marker({
-        color: markerColor,
+        color,
       })
         .setLngLat([place.fields.Lon, place.fields.Lat])
         .setPopup(popup)
